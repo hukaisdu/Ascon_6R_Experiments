@@ -39,20 +39,20 @@ void sum( const vector<int> & Index, const u64 xx, const u64 key0, const u64 key
 {
     //u64 s = 0UL;
     //u64 xx = dis( gen );
-    for ( long long i = start; i < end; i++ )
+    for ( u64 i = start; i < end; i++ )
     {
         u64 x = xx;
 
         for ( int index = 0; index < BIT; index++ )
-           if ( i >> ( BIT - 1 - index ) & 0x1 )
-               x ^= 1UL << ( WIDTH - 1 - Index[ index ] );
+           if ( ( i >> ( BIT - 1 - index ) ) & 0x1 )
+               x ^= 1ULL << ( WIDTH - 1 - Index[ index ] );
 
         //x0 = ( x0 & ( 0xffffffffffffffff ^ mask ) ) ^  ( x & mask );
 
         //u64 x0 = x &  0x7fffffff; 
         //u64 x0 = x ^ 0x8000000000000000UL; 
 
-        u64 x0 = x ^ (1UL << (63 - XX) );
+        u64 x0 = x ^ (1ULL << (63 - XX) );
         s ^= encrypt ( key0, key1, x0, x );
     }
 
@@ -77,6 +77,10 @@ int main()
         {
             for ( int XX = 0; XX < 64; XX++ )
             {
+                int target_bit = ( 63 - XX - off[of] + 64 ) % 64;
+                if ( ( keyguess[0] >> target_bit ) & 1ULL )
+                    continue;
+
                 vector<int> MIX { ( XX + 0 ) % 64, ( XX + 3 ) % 64, ( XX + 25 ) % 64, 
                                   ( XX + 1 ) % 64, ( XX + 4 ) % 64, ( XX + 26 ) % 64, ( XX + 6 ) % 64, ( XX + 9 ) % 64, ( XX + 31 ) % 64 };
                 vector<int> MI;
@@ -100,11 +104,12 @@ int main()
                     vector<thread> Threads;
 
                     u64 res = 0;
+                    u64 total = 1ULL << BIT;
                     vector<u64> S(THREAD, 0);
                     for ( int step = 0; step < THREAD; step ++ )
                     {
-                        u64 start = step * ( 1UL << (BIT - int(log2(THREAD)) ) );
-                        u64 end = ( step + 1 ) * ( 1UL << (BIT - int( log2(THREAD)  ) ) );
+                        u64 start = step * total / THREAD;
+                        u64 end = ( step + 1 ) * total / THREAD;
                         Threads.push_back( thread( sum, ref( Index ), xx, key0, key1, start, end, ref( S[step] ), XX ) );
                     }
 
@@ -116,7 +121,7 @@ int main()
 
                     if ( res != 0 )
                     {
-                        keyguess[of] ^= 1UL << ( ( 63 - XX - off[of] + 64 ) % 64 );
+                        keyguess[of] ^= 1ULL << target_bit;
                         break;
                     }
                 }
@@ -127,9 +132,12 @@ int main()
             for ( int i = 0; i < 8; i++ )
                 keyguess[0] |= keyguess[i];
 
-            cout << hex << keyguess[0] << " " << ( ( key0 ^ key1 ) == keyguess[0] ) << endl;
+            // Account for the first-round constant 0xf0 (+1 at bit positions 56..59)
+            u64 recovered = keyguess[0] ^ 0xf0ULL;
 
-            if ( keyguess[0] == (key0 ^ key1 ) )
+            cout << hex << recovered << " " << ( ( key0 ^ key1 ) == recovered ) << endl;
+
+            if ( recovered == ( key0 ^ key1 ) )
             {
                 SUC += 1;
                 break;

@@ -146,21 +146,21 @@ typedef struct {
 
 #define P6()     \
   do {           \
-    ROUND(0x00); \
-    ROUND(0x87); \
-    ROUND(0x78); \
-    ROUND(0x69); \
-    ROUND(0x5a); \
-    ROUND(0x4b); \
-  } while (0)
-
-#define P5()     \
-  do {           \
-    ROUND(0x00); \
+    ROUND(0xf0); \
     ROUND(0xe1); \
     ROUND(0xd2); \
     ROUND(0xc3); \
     ROUND(0xb4); \
+    ROUNDS(0xa5); \
+  } while (0)
+
+#define P5()     \
+  do {           \
+    ROUND(0xf0); \
+    ROUND(0xe1); \
+    ROUND(0xd2); \
+    ROUND(0xc3); \
+    ROUNDS(0xb4); \
   } while (0)
 
 #define P5L()     \
